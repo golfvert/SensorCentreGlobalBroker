@@ -10,7 +10,7 @@
     {
         "id": "9fcb3dc635318115",
         "type": "tab",
-        "label": "Sensor Global Broker",
+        "label": "SCGB",
         "disabled": false,
         "info": "",
         "env": []
@@ -506,8 +506,8 @@
     {
         "id": "0873a71f8cb84061",
         "type": "prometheus-metric-config",
-        "name": "wmo_wis2_scgb_messages_received_total",
-        "help": "Number of messages published on the given topic",
+        "name": "wmo_wis2_scgb_all_messages_received_total",
+        "help": "Number of all messages received on the given topic",
         "labels": "centre_id,topic,report_by",
         "mtype": "counter"
     },
@@ -538,10 +538,10 @@
     {
         "id": "e0a3cd0d7f066bc5",
         "type": "prometheus-metric-config",
-        "name": "wmo_wis2_scgb_messages_sampling_total",
+        "name": "wmo_wis2_scgb_messages_received_total",
         "help": "Sample of messages received on the given topic",
         "labels": "centre_id,topic,report_by",
-        "mtype": "gauge"
+        "mtype": "counter"
     },
     {
         "id": "f2aa3a4d937b3b3a",
@@ -662,16 +662,30 @@
             },
             {
                 "t": "set",
-                "p": "topic",
+                "p": "hash",
+                "pt": "msg",
+                "to": "[ \"scgb:uuid:\" & payload.id , 4*timeout ]",
+                "tot": "jsonata"
+            },
+            {
+                "t": "set",
+                "p": "timer",
                 "pt": "msg",
                 "to": "[\t   \"scgb:\" & payload.id,\t   true,\t   \"NX\",\t   \"EX\",\t   timeout\t]",
                 "tot": "jsonata"
             },
             {
                 "t": "set",
-                "p": "hash",
+                "p": "now",
                 "pt": "msg",
-                "to": "[ \"scgb:uuid:\" & payload.id , 4*timeout ]",
+                "to": "$millis()",
+                "tot": "jsonata"
+            },
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "[\t   \"scgb:uuid:first:\" & $substringAfter(uuidhash[0], \"scgb:uuid:\"),\t   $string(now),\t   \"NX\",\t   \"GET\",\t   \"EX\",\t   7200\t]",
                 "tot": "jsonata"
             },
             {
@@ -685,7 +699,82 @@
         "from": "",
         "to": "",
         "reg": false,
-        "x": 360,
+        "x": 340,
+        "y": 80,
+        "wires": [
+            [
+                "f14342082dc490c8"
+            ]
+        ]
+    },
+    {
+        "id": "f14342082dc490c8",
+        "type": "redis-command",
+        "z": "e2d5113350dbaf2d",
+        "server": "2b48f5415ab63db7",
+        "command": "SET",
+        "name": "SET first",
+        "topic": "",
+        "params": "[]",
+        "paramsType": "json",
+        "payloadType": "json",
+        "block": false,
+        "x": 480,
+        "y": 80,
+        "wires": [
+            [
+                "5dc65eb4974c7f55"
+            ]
+        ]
+    },
+    {
+        "id": "5dc65eb4974c7f55",
+        "type": "switch",
+        "z": "e2d5113350dbaf2d",
+        "name": "On time ?",
+        "property": "$type(payload) = \"string\" ? (now - $number(payload)) <= timeout * 1000 : true",
+        "propertyType": "jsonata",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 620,
+        "y": 80,
+        "wires": [
+            [
+                "50148ceb8f60dca3"
+            ]
+        ]
+    },
+    {
+        "id": "50148ceb8f60dca3",
+        "type": "change",
+        "z": "e2d5113350dbaf2d",
+        "name": "Timer",
+        "rules": [
+            {
+                "t": "set",
+                "p": "topic",
+                "pt": "msg",
+                "to": "timer",
+                "tot": "msg"
+            },
+            {
+                "t": "delete",
+                "p": "payload",
+                "pt": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 750,
         "y": 80,
         "wires": [
             [
@@ -705,7 +794,7 @@
         "paramsType": "json",
         "payloadType": "json",
         "block": false,
-        "x": 490,
+        "x": 880,
         "y": 80,
         "wires": [
             [
@@ -737,7 +826,7 @@
         "from": "",
         "to": "",
         "reg": false,
-        "x": 610,
+        "x": 1000,
         "y": 80,
         "wires": [
             [
@@ -757,7 +846,7 @@
         "paramsType": "json",
         "payloadType": "json",
         "block": false,
-        "x": 730,
+        "x": 1120,
         "y": 80,
         "wires": [
             [
@@ -789,7 +878,7 @@
         "from": "",
         "to": "",
         "reg": false,
-        "x": 850,
+        "x": 1240,
         "y": 80,
         "wires": [
             [
@@ -809,7 +898,7 @@
         "paramsType": "json",
         "payloadType": "json",
         "block": false,
-        "x": 970,
+        "x": 1360,
         "y": 80,
         "wires": [
             []
@@ -849,7 +938,7 @@
         "type": "function",
         "z": "cd88ab13a4f42761",
         "name": "Tag",
-        "func": "// ── Configuration ─────────────────────────────────────────────\nconst IMAGE_NAME = env.get(\"NODE_RED_CONTAINER_NAME\");\nconst TAG_DIR = env.get(\"NODE_RED_CONTAINER_DIRECTORY\");\nconst TAG_FILE = `${TAG_DIR}/image:tag`;\n\nif (!IMAGE_NAME || !TAG_DIR) {\n    node.error(\"Missing required environment variables: NODE_RED_CONTAINER_NAME and/or NODE_RED_CONTAINER_DIRECTORY\");\n    return null;\n}\n// ──────────────────────────────────────────────────────────────\n\nconst now = new Date();\nconst curY = now.getFullYear();\nconst curM = now.getMonth() + 1;  // 1-12\n\nlet newTag;\n\nif (!fs.existsSync(TAG_FILE)) {\n    // File does not exist: create with YYYY.MM.1\n    newTag = `${curY}.${curM}.1`;\n\n} else {\n    const content = fs.readFileSync(TAG_FILE, 'utf8').trim();\n    // Expected format: imagename:YYYY.MM.patch\n    const match = content.match(/:(\\d+)\\.(\\d+)\\.(\\d+)$/);\n\n    if (!match) {\n        // Unreadable format: reset\n        newTag = `${curY}.${curM}.1`;\n\n    } else {\n        let [, fileY, fileM, fileP] = match.map(Number);\n\n        if (fileY === curY && fileM === curM) {\n            // Same year and month: bump patch\n            newTag = `${curY}.${curM}.${fileP + 1}`;\n\n        } else {\n            // Different month or year: compute next month\n            let nextY = fileY;\n            let nextM = fileM + 1;\n            if (nextM > 12) {\n                nextY += 1;\n                nextM = 1;\n            }\n            newTag = `${nextY}.${nextM}.1`;\n        }\n    }\n}\n\nconst fileContent = `${IMAGE_NAME}:${newTag}`;\nfs.writeFileSync(TAG_FILE, fileContent, 'utf8');\n\nmsg.payload = fileContent;\nnode.status({ fill: \"green\", shape: \"dot\", text: fileContent });\nreturn msg;",
+        "func": "// ── Configuration ─────────────────────────────────────────────\nconst IMAGE_NAME = env.get(\"NODE_RED_CONTAINER_NAME\");\nconst TAG_DIR = env.get(\"NODE_RED_CONTAINER_DIRECTORY\");\nconst TAG_FILE = `${TAG_DIR}/image:tag`;\n\nif (!IMAGE_NAME || !TAG_DIR) {\n    node.error(\"Missing required environment variables: NODE_RED_CONTAINER_NAME and/or NODE_RED_CONTAINER_DIRECTORY\");\n    return null;\n}\n// ──────────────────────────────────────────────────────────────\n\nconst now = new Date();\nconst curY = now.getFullYear();\nconst curM = now.getMonth() + 1;  // 1-12\n\nlet newTag;\n\nif (!fs.existsSync(TAG_FILE)) {\n    // File does not exist: create with YYYY.MM.1\n    newTag = `${curY}.${curM}.1`;\n\n} else {\n    const content = fs.readFileSync(TAG_FILE, 'utf8').trim();\n    // Expected format: imagename:YYYY.MM.patch\n    const match = content.match(/:(\\d+)\\.(\\d+)\\.(\\d+)$/);\n\n    if (!match) {\n        // Unreadable format: reset\n        newTag = `${curY}.${curM}.1`;\n\n    } else {\n        let [, fileY, fileM, fileP] = match.map(Number);\n\n        if (fileY === curY && fileM === curM) {\n            // Same year and month: bump patch\n            newTag = `${curY}.${curM}.${fileP + 1}`;\n\n        } else {\n            // Different month or year: start again at the current month\n            newTag = `${curY}.${curM}.1`;\n        }\n    }\n}\n\nconst fileContent = `${IMAGE_NAME}:${newTag}`;\nfs.writeFileSync(TAG_FILE, fileContent, 'utf8');\n\nmsg.payload = fileContent;\nnode.status({ fill: \"green\", shape: \"dot\", text: fileContent });\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -877,7 +966,7 @@
         "z": "9fcb3dc635318115",
         "name": "Received",
         "metric": "0873a71f8cb84061",
-        "x": 1560,
+        "x": 1540,
         "y": 1640,
         "wires": []
     },
@@ -962,7 +1051,8 @@
                 "9b0de644f2fd750f",
                 "6680235392ac1b0d",
                 "fd74e273f63b6521",
-                "725d4f21e24a430a"
+                "725d4f21e24a430a",
+                "713740a6476e9b5a"
             ]
         ]
     },
@@ -2419,7 +2509,7 @@
         ],
         "uncaught": false,
         "x": 400,
-        "y": 860,
+        "y": 920,
         "wires": [
             []
         ]
@@ -3188,36 +3278,10 @@
         "from": "",
         "to": "",
         "reg": false,
-        "x": 550,
-        "y": 920,
+        "x": 450,
+        "y": 860,
         "wires": [
             []
-        ]
-    },
-    {
-        "id": "d86d72db156b12d2",
-        "type": "complete",
-        "z": "9fcb3dc635318115",
-        "name": "",
-        "scope": [
-            "95bd8bfc43f81ec4",
-            "c7e95db673cf32aa",
-            "0b270cee312c72a1",
-            "88a9f41baf5d9833",
-            "be6ae756d8096314",
-            "afdb3356d552a548",
-            "2e29e736e464c3aa",
-            "faecf8572cd8bde9",
-            "e7362bcc4039080f",
-            "87eb1124d4f190ee"
-        ],
-        "uncaught": false,
-        "x": 410,
-        "y": 920,
-        "wires": [
-            [
-                "69d918da6000d2a3"
-            ]
         ]
     },
     {
@@ -3981,7 +4045,7 @@
         "z": "9fcb3dc635318115",
         "name": "Last received",
         "metric": "ed0860ef2858faa5",
-        "x": 1570,
+        "x": 1550,
         "y": 1680,
         "wires": []
     },
@@ -5015,7 +5079,7 @@
         "type": "function",
         "z": "9fcb3dc635318115",
         "name": "Compare",
-        "func": "// Load context\nlet gb = flow.get(\"gb\") || [];                       // array of broker names\nlet brokerCounters = flow.get(\"brokerCounters\") || {};  // object: { brokerName: count }\nlet topic = flow.get(\"topic\");\nlet sensorid = flow.get(\"sensorid\");\n\n// Safety check\nif (!Array.isArray(gb)) {\n    node.error(\"gb must be an array\");\n    return null;\n}\n\n// Emit one message per broker\ngb.forEach(brokerName => {\n    let count = brokerCounters[brokerName] || 0;\n\n    let out = {\n        payload: {\n            op: \"set\",\n            labels: {\n                centre_id: brokerName,\n                report_by: sensorid,\n                topic: topic\n            },\n            val: count\n        }\n    };\n\n    node.send(out);\n});\n\n// ATOMIC RESET of ALL counters\nlet newCounters = {};\ngb.forEach(brokerName => {\n    newCounters[brokerName] = 0;\n});\nflow.set(\"brokerCounters\", newCounters);\n\n// Do not return msg because we already used node.send()\nreturn null;\n",
+        "func": "// Load context\nlet gb = flow.get(\"gb\") || [];                       // array of broker names\nlet brokerCounters = flow.get(\"brokerCounters\") || {};  // object: { brokerName: count }\nlet topic = flow.get(\"topic\");\nlet sensorid = flow.get(\"sensorid\");\n\n// Safety check\nif (!Array.isArray(gb)) {\n    node.error(\"gb must be an array\");\n    return null;\n}\n\n// Emit one message per broker\ngb.forEach(brokerName => {\n    let count = brokerCounters[brokerName] || 0;\n\n    let out = {\n        payload: {\n            op: \"inc\",\n            labels: {\n                centre_id: brokerName,\n                report_by: sensorid,\n                topic: topic\n            },\n            val: count\n        }\n    };\n\n    node.send(out);\n});\n\n// ATOMIC RESET of ALL counters\nlet newCounters = {};\ngb.forEach(brokerName => {\n    newCounters[brokerName] = 0;\n});\nflow.set(\"brokerCounters\", newCounters);\n\n// Do not return msg because we already used node.send()\nreturn null;\n",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -5081,22 +5145,79 @@
         ]
     },
     {
-        "id": "9d64830a3b456451",
-        "type": "inject",
+        "id": "ecd4cba1d3c3ffc0",
+        "type": "status",
         "z": "9fcb3dc635318115",
-        "name": "Sub",
-        "props": [],
-        "repeat": "",
-        "crontab": "",
-        "once": true,
-        "onceDelay": "10",
-        "topic": "",
-        "x": 370,
+        "name": "Brokers",
+        "scope": [
+            "95bd8bfc43f81ec4",
+            "c7e95db673cf32aa",
+            "0b270cee312c72a1",
+            "88a9f41baf5d9833",
+            "be6ae756d8096314",
+            "afdb3356d552a548",
+            "2e29e736e464c3aa",
+            "faecf8572cd8bde9",
+            "e7362bcc4039080f",
+            "87eb1124d4f190ee"
+        ],
+        "x": 230,
+        "y": 1220,
+        "wires": [
+            [
+                "db6692c486872572"
+            ]
+        ]
+    },
+    {
+        "id": "db6692c486872572",
+        "type": "switch",
+        "z": "9fcb3dc635318115",
+        "name": "Green ?",
+        "property": "status.fill",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "green",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 360,
         "y": 1220,
         "wires": [
             [
                 "17a3c62135bcb4ba"
             ]
         ]
+    },
+    {
+        "id": "713740a6476e9b5a",
+        "type": "delay",
+        "z": "9fcb3dc635318115",
+        "name": "",
+        "pauseType": "delay",
+        "timeout": "2",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 355,
+        "y": 860,
+        "wires": [
+            [
+                "69d918da6000d2a3"
+            ]
+        ],
+        "l": false
     }
 ]
