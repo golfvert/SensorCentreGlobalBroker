@@ -29,7 +29,6 @@ module.exports = {
     nodesDir: '/data/nodes',
     httpAdminRoot: "/admin",
     httpNodeRoot: '/',
-    httpStatic: '/',
     functionGlobalContext: {
     },
     exportGlobalContextKeys: false,
