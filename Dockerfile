@@ -10,7 +10,7 @@ RUN apk add --no-cache \
     chmod 0777 /usr/src/node-red /data && \
     chown -R node-red:node-red /data 
 
-FROM nodered/node-red:4.1.8-minimal AS build
+FROM nodered/node-red:5.0.12-minimal AS build
 
 COPY package.json .
 
@@ -23,8 +23,8 @@ FROM base AS prod
 COPY --from=build --chown=node-red:node-red /data/ /data/
 
 WORKDIR /usr/src/node-red
-COPY settings.js /data/settings.js
-COPY flows.json  /data/flows.json
+COPY --chown=node-red:node-red settings.js /data/settings.js
+COPY --chown=node-red:node-red flows.json  /data/flows.json
 
 COPY --from=build --chown=node-red:node-red /usr/src/node-red/  /usr/src/node-red/
 USER node-red
