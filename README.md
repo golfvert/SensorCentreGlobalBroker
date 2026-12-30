@@ -31,7 +31,7 @@ MQTT_GB_PASSWORD='<password>'
 ```yaml
 services:
   scgb:
-    image: golfvert/scgb:2026.12.2
+    image: golfvert/scgb:2026.12.3
     restart: unless-stopped
     depends_on:
       - redis
