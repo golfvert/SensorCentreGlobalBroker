@@ -44,7 +44,7 @@ services:
       MQTT_GB_PASSWORD: ${MQTT_GB_PASSWORD:?must be set in .env}
 
       # Measurement
-      MQTT_GB_TOPIC: "origin/a/wis2/#"
+      MQTT_GB_TOPIC: "origin/a/wis2/#,cache/a/wis2/#,monitor/a/wis2/#"
       MQTT_GB_QOS: "0"
       SAMPLE: "0.01"
       TIMEOUT: "60"
@@ -82,11 +82,18 @@ curl http://localhost:1880/metrics
 | Variable | Required | Description |
 | --- | --- | --- |
 | `SENSOR_CENTRE_ID` | yes | Centre identifier of your Sensor Centre. Used as the `report_by` label of all metrics and as the prefix of the MQTT client id (a random number is appended). |
-| `MQTT_GB_TOPIC` | yes | Topic to subscribe to on all Global Brokers. Separate several topics with commas. The value is used unchanged as the `topic` label. |
+| `MQTT_GB_TOPIC` | yes | Topic to subscribe to on all Global Brokers. Separate several topics with commas. The value is used unchanged as the `topic` label. See the compliance note below. |
 | `MQTT_GB_QOS` | no | QoS of the subscriptions: `0`, `1` or `2`. Default: `0`. |
 | `SAMPLE` | yes | Fraction of the messages to compare between Global Brokers, from `0` to `1`. `0.01` is 1 %. |
 | `TIMEOUT` | yes | Time, in whole seconds, given to the Global Brokers to deliver a message after its first reception. Later deliveries are not counted in the sample. Keep it well below 7200, as first receptions are remembered for two hours. |
 | `REDIS_URL` | yes | Redis connection URL. See [Redis](#redis). |
+
+> [!IMPORTANT]
+> To be compliant with the WIS2 Guide, the Sensor Centre Global Broker must subscribe to the `origin`, `cache` and `monitor` topics:
+>
+> ```yaml
+> MQTT_GB_TOPIC: "origin/a/wis2/#,cache/a/wis2/#,monitor/a/wis2/#"
+> ```
 
 ### Global Brokers
 
