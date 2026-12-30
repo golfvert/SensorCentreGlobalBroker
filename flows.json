@@ -2248,7 +2248,7 @@
                 "t": "set",
                 "p": "broker.usetls",
                 "pt": "msg",
-                "to": "$contains($env(\"MQTT_GB_9_BROKER\"),/wss/) or $contains($env(\"MQTT_GB_0_BROKER\"),/mqtts/)",
+                "to": "$contains($env(\"MQTT_GB_9_BROKER\"),/wss/) or $contains($env(\"MQTT_GB_9_BROKER\"),/mqtts/)",
                 "tot": "jsonata"
             },
             {
@@ -3186,6 +3186,13 @@
         "rules": [
             {
                 "t": "set",
+                "p": "broker",
+                "pt": "msg",
+                "to": "gb[7]",
+                "tot": "flow"
+            },
+            {
+                "t": "set",
                 "p": "timeout",
                 "pt": "msg",
                 "to": "timeout",
@@ -3213,6 +3220,13 @@
         "rules": [
             {
                 "t": "set",
+                "p": "broker",
+                "pt": "msg",
+                "to": "gb[8]",
+                "tot": "flow"
+            },
+            {
+                "t": "set",
                 "p": "timeout",
                 "pt": "msg",
                 "to": "timeout",
@@ -3238,6 +3252,13 @@
         "z": "9fcb3dc635318115",
         "name": "Broker",
         "rules": [
+            {
+                "t": "set",
+                "p": "broker",
+                "pt": "msg",
+                "to": "gb[9]",
+                "tot": "flow"
+            },
             {
                 "t": "set",
                 "p": "timeout",
@@ -3979,7 +4000,7 @@
         "rules": [
             {
                 "t": "set",
-                "p": "gbcount[0]",
+                "p": "gbcount[8]",
                 "pt": "flow",
                 "to": "$flowContext(\"gbcount[8]\") + 1",
                 "tot": "jsonata"
@@ -4013,7 +4034,7 @@
         "rules": [
             {
                 "t": "set",
-                "p": "gbcount[0]",
+                "p": "gbcount[9]",
                 "pt": "flow",
                 "to": "$flowContext(\"gbcount[9]\") + 1",
                 "tot": "jsonata"
